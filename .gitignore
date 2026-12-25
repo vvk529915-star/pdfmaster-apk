@@ -4,3 +4,4 @@ build/
 *.keystore
 icon_preview.png
 .DS_Store
+*.idsig
