@@ -22,13 +22,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK components
-        uses: android-actions/setup-android@v3
-
       - name: Install build-tools 35.0.0 & platform android-35
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "build-tools;35.0.0" "platforms;android-35"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SDKMGR="$(ls -1 "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "build-tools;35.0.0" "platforms;android-35"
 
       - name: Restore signing keystore from secret (optional)
         if: ${{ env.KEYSTORE_BASE64 != '' }}
