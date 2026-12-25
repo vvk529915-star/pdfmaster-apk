@@ -1,0 +1,6 @@
+build/
+*.apk
+*.jks
+*.keystore
+icon_preview.png
+.DS_Store

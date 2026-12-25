@@ -1,0 +1,67 @@
+name: Build PDFMaster APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK components
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools 35.0.0 & platform android-35
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "build-tools;35.0.0" "platforms;android-35"
+
+      - name: Restore signing keystore from secret (optional)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/pdfmaster.jks"
+
+      - name: Build, align, sign, and verify APK
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'pdfmaster' }}
+          STORE_PASS: ${{ secrets.STORE_PASS || 'pdfmaster123' }}
+          KEY_PASS: ${{ secrets.KEY_PASS || 'pdfmaster123' }}
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDFMaster-APK
+          path: PDFMaster.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: PDFMaster APK (Latest)
+          body: |
+            Automatically built from `main` via GitHub Actions.
+            - Offline-bundled PDF libraries (`pdf-lib`, `pdf.js`, `JSZip`, `Mammoth`, `XLSX`, `Tesseract`, `Tailwind`, `Lucide`)
+            - Direct Android Downloads saving (with Open / Share dialog on Android 10+)
+            - WebView ad support enabled (first- & third-party cookies, external link handling)
+          files: PDFMaster.apk
+          make_latest: "true"
